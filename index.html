@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>404Zec — Shielded ZEC → BNB Chain private remittance</title>
+<style>body{margin:0;font-family:system-ui;background:#0b0f14;color:#e8eef4}main{max-width:880px;margin:auto;padding:24px}
+h1{font-size:44px;margin:8px 0}.gold{color:#f0b90b}.card{background:#131a22;border:1px solid #33475c;border-radius:16px;padding:18px;margin:14px 0}
+label{display:block;margin:10px 0 4px;color:#9fb3c8}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #33475c;background:#0b0f14;color:#fff;box-sizing:border-box}
+button{background:#f0b90b;color:#111;border:0;padding:13px 20px;border-radius:12px;font-weight:800;cursor:pointer;margin-top:14px}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #26384c;padding:8px;text-align:left;vertical-align:top}
+pre{white-space:pre-wrap;background:#0b0f14;padding:12px;border-radius:10px}.warn{border-color:#f0b90b}</style></head><body><main>
+<div class="gold">BNB PRIVACY HACKATHON · SHIELDED LABS × NOIRWALLET · BRINGING ZEC TO BNB CHAIN</div>
+<h1>404<span class="gold">Zec</span></h1>
+<p>Private remittance &amp; treasury funding: send <b>shielded ZEC</b> from Noir Wallet, receive <b>USDT on BNB Chain</b> at a fresh address — with denomination buckets and a delay window so amount + timing can't trivially link the two legs.</p>
+<div class="card warn"><b>Honest dry-run.</b> This page never moves funds, never asks for keys, and produces no txid. A real send requires the Noir Wallet extension and your approval inside the wallet (<code>wallet.zcash.sendTransaction</code>, <code>fundingSource:"shielded"</code>). Solver liquidity + viewing-key watcher are roadmap, not deployed.</div>
+<div class="card"><h2>Quote &amp; route</h2>
+<label>Amount (ZEC)</label><input id="amt" type="number" step="0.01" value="0.3">
+<label>ZEC/USD (demo rate, edit freely)</label><input id="rate" type="number" step="0.01" value="40">
+<label>BSC recipient (fresh address recommended)</label><input id="bsc" value="0x1111111111111111111111111111111111111111">
+<label>Mode</label><select id="mode"><option value="bucket">Bucket + delay (private)</option><option value="exact">Exact + fast (correlation risk HIGH)</option></select>
+<button onclick="run()">Build dry-run plan</button><pre id="out">Press the button.</pre></div>
+<div class="card"><h2>Who sees what</h2><div id="priv"></div></div>
+<div class="card"><h2>How it works</h2><ol>
+<li>Noir Wallet sends shielded ZEC to the solver intake unified address; memo (≤512B, encrypted) binds the BSC recipient by hash only.</li>
+<li>Solver watches intake with a UIVK — incoming viewing key, read-only, cannot spend.</li>
+<li>After bucket delay (15–120 min), solver pays USDT on BSC. Excess over your amount returns as a shielded change note (design).</li>
+<li>Roadmap: Crosslink finality (Shielded Labs proposal, testnet today) gives bridges an assured-finality line — not mainnet yet.</li></ol></div>
+<script>
+const BUCKETS=[0.1,0.25,0.5,1,2,5,10];
+function fp(s){let h1=0xdeadbeef^404,h2=0x41c6ce57^404;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(h2>>>0).toString(16).padStart(8,"0")+(h1>>>0).toString(16).padStart(8,"0")}
+function run(){const amt=+document.getElementById('amt').value,rate=+document.getElementById('rate').value,bsc=document.getElementById('bsc').value.trim(),bucketMode=document.getElementById('mode').value==='bucket';
+if(!/^0x[0-9a-fA-F]{40}$/.test(bsc)){out.textContent='Invalid BSC recipient';return}
+const bucket=bucketMode?BUCKETS.find(b=>amt<=b):null;if(bucketMode&&!bucket){out.textContent='Above max bucket 10 ZEC';return}
+const sent=bucketMode?bucket:amt,fee=sent*0.0035,net=sent-fee,memo='404zec:v1:'+fp(bsc.toLowerCase())+':demo-nonce';
+out.textContent=JSON.stringify({dryRun:true,broadcast:false,route:'shielded ZEC (Noir Wallet) -> solver intake (UIVK watch) -> USDT on BSC (56)',
+noirSdkCall:{method:'wallet.zcash.sendTransaction',params:{to:'u1…<solver intake>',amount:String(sent),memo,fundingSource:'shielded'}},
+quote:{requestedZec:amt,sentZec:sent,bucket,networkFeeZec:0.0001,bridgeFeeZec:+fee.toFixed(8),totalDebitZec:+(sent+0.0001).toFixed(8),receiveUsdt:+(net*rate).toFixed(2),delayWindowMin:bucketMode?[15,120]:[0,5]},
+receipt:{id:'404zec-dryrun-'+fp(bsc+sent),status:'DRY-RUN — no transaction broadcast, no txid exists'}},null,2);
+priv.innerHTML='<table><tr><th>Leg</th><th>Public sees</th><th>Hidden</th></tr>'+
+[['ZEC send (shielded)','A shielded tx exists','Sender, receiver, amount, memo'],
+['Intake watch','Nothing new','Deposit detection (UIVK, read-only)'],
+['BSC payout','Recipient + amount + time',bucketMode?'Which ZEC sender funded it (bucket + delay)':'Little — exact/fast = HIGH correlation risk'],
+['Memo','Nothing (encrypted)','BSC recipient (hash only)']].map(r=>'<tr><td>'+r.join('</td><td>')+'</td></tr>').join('')+'</table>'}
+run();
+</script></main></body></html>

@@ -1,0 +1,15 @@
+import { test } from "node:test";
+import assert from "node:assert";
+import { quote, plan, buildMemo, isShieldedAddress, isBscAddress, bucketFor, privacyTable, ZIP317_FEE_ZEC } from "../lib.mjs";
+const INTAKE = "utest1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq";
+const BSC = "0x1111111111111111111111111111111111111111";
+test("address validators", () => { assert.ok(isShieldedAddress(INTAKE)); assert.ok(!isShieldedAddress(BSC)); assert.ok(isBscAddress(BSC)); assert.ok(!isBscAddress("0x123")); });
+test("bucket rounds up", () => { assert.equal(bucketFor(0.3), 0.5); assert.equal(bucketFor(10), 10); assert.equal(bucketFor(11), null); });
+test("quote math + ZIP317 fee", () => { const q = quote({ amountZec: 0.3, zecUsd: 40 }); assert.equal(q.sentZec, 0.5); assert.equal(q.networkFeeZec, ZIP317_FEE_ZEC); assert.equal(q.totalDebitZec, 0.5001); assert.ok(q.outAmount > 19 && q.outAmount < 20); assert.equal(q.changeNoteZec, 0.2); });
+test("quote rejects bad input", () => { assert.throws(() => quote({ amountZec: 0, zecUsd: 40 })); assert.throws(() => quote({ amountZec: 99, zecUsd: 40 })); });
+test("memo hashes recipient, no plaintext", () => { const m = buildMemo({ bscRecipient: BSC, nonce: "n1" }); assert.ok(m.startsWith("404zec:v1:")); assert.ok(!m.toLowerCase().includes(BSC.slice(2).toLowerCase())); assert.ok(new TextEncoder().encode(m).length <= 512); });
+test("plan is dry-run, shielded funding, no txid", () => { const p = plan({ intakeAddress: INTAKE, bscRecipient: BSC, amountZec: 0.3, zecUsd: 40 }); assert.equal(p.dryRun, true); assert.equal(p.broadcast, false); assert.equal(p.noirSdkCall.params.fundingSource, "shielded"); assert.ok(p.receipt.status.includes("no txid")); assert.ok(!("txid" in p)); });
+test("plan rejects transparent intake", () => { assert.throws(() => plan({ intakeAddress: "t1abc", bscRecipient: BSC, amountZec: 1, zecUsd: 40 })); });
+test("privacy table honest about BSC leg", () => { const t = privacyTable(quote({ amountZec: 1, zecUsd: 40, bucketMode: false })); assert.ok(t[2].via.includes("HIGH")); assert.ok(t[2].publicSees.includes("Recipient")); });
+test("deterministic receipt", () => { const a = plan({ intakeAddress: INTAKE, bscRecipient: BSC, amountZec: 1, zecUsd: 40 }); const b = plan({ intakeAddress: INTAKE, bscRecipient: BSC, amountZec: 1, zecUsd: 40 }); assert.equal(a.receipt.id, b.receipt.id); });
+test("exact mode no bucket", () => { const q = quote({ amountZec: 0.3, zecUsd: 40, bucketMode: false }); assert.equal(q.sentZec, 0.3); assert.equal(q.bucket, null); });

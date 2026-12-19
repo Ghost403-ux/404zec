@@ -1,0 +1,1 @@
+{"name":"404zec","type":"module","private":true,"scripts":{"test":"node --test test/lib.test.mjs"}}

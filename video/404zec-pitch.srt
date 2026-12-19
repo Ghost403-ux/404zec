@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:11,800
+Sending money home should not publish your salary. But a normal bridge links your Zcash payment to your BNB Chain payout by amount and timing. 404Zec breaks that link.
+
+2
+00:00:11,800 --> 00:00:23,800
+You send shielded ZEC from Noir Wallet with the official SDK. Funding source shielded, encrypted memo, and the memo binds your BNB recipient by hash only, never in plaintext.
+
+3
+00:00:23,800 --> 00:00:36,600
+The solver watches its intake address with an incoming viewing key. Read only. It can detect your deposit, but it can never spend your ZEC. That is selective disclosure, built into Zcash.
+
+4
+00:00:36,600 --> 00:00:49,033
+Payouts leave in fixed buckets, after a random delay of fifteen to one hundred twenty minutes. Your zero point three ZEC becomes a standard bucket, so explorers cannot match amount or minute.
+
+5
+00:00:49,033 --> 00:01:06,267
+This demo is a dry run. Quote, route, who sees what, receipt. Ten of ten tests pass. No funds move, no fake transaction hashes. Solver liquidity is roadmap, and Crosslink finality is Shielded Labs' proposal, on testnet today.
+
+6
+00:01:06,267 --> 00:01:17,267
+Private remittance and treasury funding, bringing ZEC to BNB Chain with Shielded Labs and Noir Wallet. Shielded in, fresh address out. Thank you for watching.
